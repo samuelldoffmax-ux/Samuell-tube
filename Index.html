@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SamTube Hybrid</title>
+
+<link rel="manifest" href="manifest.json">
+
+<style>
+body{
+    margin:0;
+    font-family:Arial, sans-serif;
+    background:#0f0f0f;
+    color:white;
+}
+header{
+    background:#ff0000;
+    padding:15px;
+    font-weight:bold;
+    font-size:20px;
+}
+.container{
+    display:flex;
+}
+.sidebar{
+    width:200px;
+    background:#1a1a1a;
+    padding:15px;
+    height:100vh;
+}
+.sidebar button{
+    width:100%;
+    padding:10px;
+    margin-bottom:10px;
+    border:none;
+    background:#2a2a2a;
+    color:white;
+    border-radius:6px;
+    cursor:pointer;
+}
+.main{
+    flex:1;
+    padding:15px;
+}
+.grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
+    gap:15px;
+}
+.card{
+    background:#1f1f1f;
+    border-radius:10px;
+    overflow:hidden;
+    cursor:pointer;
+}
+.card video{
+    width:100%;
+}
+.title{
+    padding:8px;
+    font-size:13px;
+}
+.favorite{
+    background:red;
+    border:none;
+    color:white;
+    border-radius:50%;
+    width:28px;
+    height:28px;
+    cursor:pointer;
+}
+input{
+    padding:8px;
+    width:100%;
+    margin-bottom:10px;
+}
+#player{
+    width:100%;
+}
+</style>
+</head>
+
+<body>
+
+<header>📺 SamTube Hybrid</header>
+
+<div class="container">
+
+<div class="sidebar">
+<button onclick="mostrarCategoria('minecraft')">Minecraft</button>
+<button onclick="mostrarCategoria('terror')">Terror</button>
+<button onclick="mostrarFavoritos()">Favoritos</button>
+<input type="file" id="offlineInput" accept="video/*" multiple>
+</div>
+
+<div class="main">
+<input type="text" id="search" placeholder="Buscar...">
+<div id="grid" class="grid"></div>
+<video id="player" controls></video>
+</div>
+
+</div>
+
+<script>
+if("serviceWorker" in navigator){
+    navigator.serviceWorker.register("sw.js");
+}
+
+let favoritos = JSON.parse(localStorage.getItem("favoritos")) || [];
+
+let categorias = {
+  minecraft:[
+    {name:"Ep1", url:"videos/minecraft/video1.mp4"}
+  ],
+  terror:[
+    {name:"Terror1", url:"videos/terror/video2.mp4"}
+  ]
+};
+
+let videosAtuais = [];
+
+function mostrarCategoria(cat){
+    videosAtuais = categorias[cat] || [];
+    render();
+}
+
+function mostrarFavoritos(){
+    videosAtuais = Object.values(categorias).flat().filter(v=>favoritos.includes(v.name));
+    render();
+}
+
+function render(){
+    let grid = document.getElementById("grid");
+    grid.innerHTML="";
+    let busca = document.getElementById("search").value.toLowerCase();
+
+    videosAtuais
+    .filter(v=>v.name.toLowerCase().includes(busca))
+    .forEach(v=>{
+        let card = document.createElement("div");
+        card.className="card";
+        card.innerHTML=`
+        <video src="${v.url}" muted></video>
+        <div class="title">${v.name}</div>
+        <button class="favorite">${favoritos.includes(v.name)?"❤️":"🤍"}</button>
+        `;
+        card.querySelector("video").onclick=()=>abrir(v.url);
+        card.querySelector(".favorite").onclick=(e)=>{
+            e.stopPropagation();
+            toggleFav(v.name);
+        };
+        grid.appendChild(card);
+    });
+}
+
+function abrir(url){
+    document.getElementById("player").src=url;
+}
+
+function toggleFav(nome){
+    if(favoritos.includes(nome)){
+        favoritos=favoritos.filter(f=>f!==nome);
+    }else{
+        favoritos.push(nome);
+    }
+    localStorage.setItem("favoritos",JSON.stringify(favoritos));
+    render();
+}
+
+document.getElementById("search").addEventListener("input",render);
+
+document.getElementById("offlineInput").addEventListener("change",function(){
+    for(let file of this.files){
+        let url = URL.createObjectURL(file);
+        videosAtuais.push({name:file.name,url:url});
+    }
+    render();
+});
+</script>
+
+</body>
+</html>
